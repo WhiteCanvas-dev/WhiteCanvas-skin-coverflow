@@ -1,3 +1,5 @@
+**English** | [日本語](README.ja.md)
+
 # CoverFlow
 
 A skin that shows the selected item large in the center, with the items on either side tilted back in 3D. Flick through your library sideways and pick by cover or thumbnail.
