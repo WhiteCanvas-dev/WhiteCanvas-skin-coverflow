@@ -37,5 +37,12 @@
   "coverflow.absent.file": "File not found",
   "coverflow.absent.unmounted": "Root not found",
   "coverflow.absent.parent": "Parent file missing",
-  "coverflow.absent.sourceRemoved": "No source"
+  "coverflow.absent.sourceRemoved": "No source",
+  "coverflow.settings.colorTheme.label": "Color theme",
+  "coverflow.settings.colorTheme.midnight": "Midnight",
+  "coverflow.settings.colorTheme.graphite": "Graphite",
+  "coverflow.settings.colorTheme.aurora": "Aurora",
+  "coverflow.settings.tiltAngle.label": "Side tilt (degrees)",
+  "coverflow.settings.itemSpacing.label": "Side spacing (%)",
+  "coverflow.settings.reflection.label": "Floor reflection"
 }

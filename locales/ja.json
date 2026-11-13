@@ -37,5 +37,12 @@
   "coverflow.absent.file": "ファイルが見つかりません",
   "coverflow.absent.unmounted": "ルートが見つかりません",
   "coverflow.absent.parent": "親ファイルが存在しません",
-  "coverflow.absent.sourceRemoved": "ソースがありません"
+  "coverflow.absent.sourceRemoved": "ソースがありません",
+  "coverflow.settings.colorTheme.label": "カラーテーマ",
+  "coverflow.settings.colorTheme.midnight": "ミッドナイト",
+  "coverflow.settings.colorTheme.graphite": "グラファイト",
+  "coverflow.settings.colorTheme.aurora": "オーロラ",
+  "coverflow.settings.tiltAngle.label": "左右の傾き（度）",
+  "coverflow.settings.itemSpacing.label": "左右の間隔（%）",
+  "coverflow.settings.reflection.label": "床の映り込み"
 }
