@@ -2,13 +2,8 @@
 
   <tool-bar class="cf-bar">
     <template v-slot:start>
-      <button class="cf-burger" :class="{ 'cf-burger--open': iconRailOpen }" @click="toggleIconRail()" :title="t('coverflow.sidePanel')" :aria-label="t('coverflow.sidePanel')">
-        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-          <rect x="2" y="4"    width="14" height="1.5" rx="0.75" fill="currentColor"/>
-          <rect x="2" y="8.25" width="14" height="1.5" rx="0.75" fill="currentColor"/>
-          <rect x="2" y="12.5" width="14" height="1.5" rx="0.75" fill="currentColor"/>
-        </svg>
-      </button>
+      <!-- バーガーはコアの部品（T199）。見た目はコアの既定のまま -->
+      <icon-rail-toggle />
     </template>
     <template v-slot:end>
       <div class="cf-search"><search-bar /></div>

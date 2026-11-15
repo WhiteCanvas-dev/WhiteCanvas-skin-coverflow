@@ -24,24 +24,6 @@ html, body, #app {
   border-bottom: 1px solid color-mix(in srgb, var(--skin-border) 70%, transparent);
 }
 
-.cf-burger {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--skin-text-secondary);
-  cursor: pointer;
-}
-.cf-burger:hover,
-.cf-burger--open {
-  background: var(--skin-bg-elevated);
-  color: var(--skin-text-primary);
-}
-
 .cf-search {
   width: min(420px, 48vw);
 }

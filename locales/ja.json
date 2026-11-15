@@ -1,5 +1,4 @@
 {
-  "coverflow.sidePanel": "サイドパネル",
   "coverflow.loading": "読み込み中...",
   "coverflow.empty": "表示するメディアがありません。検索や左パネルの絞り込みを確かめてください",
   "coverflow.position": "{index} / {total}",
