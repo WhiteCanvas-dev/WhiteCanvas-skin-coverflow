@@ -34,6 +34,7 @@ Change these under Settings → Skin → CoverFlow.
 | Setting | What it controls | Default |
 |---|---|---|
 | Color theme | `midnight` / `graphite` / `aurora` | `midnight` |
+| Item size | S / M / L. Wide items are shown up to 1.5 times wider. Larger items mean fewer fit on screen, and paging (the side buttons, PageUp / PageDown) moves by fewer items to match | M |
 | Side tilt (degrees) | How far the side items tilt back | 60 |
 | Side spacing (%) | The gap between items | 28 |
 | Floor reflection | Shows a reflection under the items | On |

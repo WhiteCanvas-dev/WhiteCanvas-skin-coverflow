@@ -1,7 +1,7 @@
 {
   "id": "skin-coverflow",
   "name": "CoverFlow",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "minAppVersion": "0.1.0",
   "description": "選んだアイテムを中央に大きく、左右を 3D で奥へ傾けて並べ、横に流して選ぶスキン",
   "descriptionKey": "coverflow.manifest.description",
@@ -56,6 +56,18 @@
           }
         }
       }
+    },
+    "item_size": {
+      "type": "select",
+      "display": "segment",
+      "label": "アイテムの大きさ",
+      "labelKey": "coverflow.settings.itemSize.label",
+      "default": "m",
+      "options": [
+        { "label": "S", "labelKey": "coverflow.settings.itemSize.s", "value": "s" },
+        { "label": "M", "labelKey": "coverflow.settings.itemSize.m", "value": "m" },
+        { "label": "L", "labelKey": "coverflow.settings.itemSize.l", "value": "l" }
+      ]
     },
     "tilt_angle": {
       "type": "number",

@@ -92,13 +92,25 @@ function jumpTo(index, silent) {
   scheduleSettle()
 }
 
-// 正方形の枠に元の縦横比のまま収める大きさ。サムネの画像は数百 px なので CSS の max-width だけだと拡大されず小さく描かれる。
-// 縦横が分からないもの（Web ブックマークの一部など）は 4:3 として扱う
-function fitStyle(item, size) {
+// 横長のアイテムは枠を横にこの倍率まで広げる（T229。正方形の枠に収めると 16:9 の高さが正方形の 56% しかなく小さく見えた。
+// 1.5 倍で 84%）。高さは床の線の上に収まる size を超えない
+const WIDE_MAX = 1.5
+
+// 元の縦横比のまま、高さ size・幅 size × WIDE_MAX の枠に収める大きさ。サムネの画像は数百 px なので CSS の max-width だけだと
+// 拡大されず小さく描かれる。縦横が分からないもの（Web ブックマークの一部など）は 4:3 として扱う
+function picSize(item, size) {
   const w = item && item.width > 0 ? item.width : 4
   const h = item && item.height > 0 ? item.height : 3
-  const scale = size / Math.max(w, h)
-  return { width: Math.round(w * scale) + 'px', height: Math.round(h * scale) + 'px' }
+  const scale = size / Math.max(h, w / WIDE_MAX)
+  return { w: w * scale, h: h * scale }
+}
+function fitStyle(item, size) {
+  const s = picSize(item, size)
+  return { width: Math.round(s.w) + 'px', height: Math.round(s.h) + 'px' }
+}
+// 枠の幅の倍率（1〜WIDE_MAX）。縦長・正方形は 1（枠は正方形のまま）
+function widthFactor(item, size) {
+  return Math.max(1, picSize(item, size).w / size)
 }
 
 // L サイズ（?size=l）は元ファイルを開いて作るので、書庫本体と書庫の中のファイル（バーチャル展開の子）では作れず、
@@ -149,16 +161,27 @@ const cfSlots = computed(function () {
   const depth = size * 0.95
   const from = Math.max(0, Math.floor(p) - span)
   const to = Math.min(total - 1, Math.ceil(p) + span)
+  // 横長のアイテムは枠が広い（widthFactor）。中央が広いぶん左右をまとめて外へ寄せ、左右のアイテムは自分が広いぶん（傾けた見かけの幅）
+  // 外へ寄せる。中央の幅は今の位置の前後 2 枚の間で混ぜ、流している途中で間隔が飛ばないようにする
+  const cosA = Math.cos(angle * Math.PI / 180)
+  const i0 = Math.floor(p)
+  const t = p - i0
+  const wf0 = widthFactor(itemAt(i0), size)
+  const centerWf = wf0 + (widthFactor(itemAt(Math.min(total - 1, i0 + 1)), size) - wf0) * t
+  const centerExtra = (centerWf - 1) * size / 2
   const slots = []
   for (let i = from; i <= to; i++) {
     const d = i - p
     const a = Math.min(1, Math.abs(d))
     const sign = d < 0 ? -1 : 1
-    const x = sign * (a * cGap + Math.max(0, Math.abs(d) - 1) * sGap)
+    const item = itemAt(i)
+    const wf = widthFactor(item, size)
+    const ownExtra = (wf - 1) * size / 2 * cosA
+    const x = sign * (a * (cGap + centerExtra + ownExtra) + Math.max(0, Math.abs(d) - 1) * sGap)
     const rot = -sign * a * angle
     const z = -a * depth
     const center = i === target.value
-    const item = itemAt(i)
+    const boxW = size * wf
     slots.push({
       index: i,
       item: item,
@@ -167,9 +190,9 @@ const cfSlots = computed(function () {
       absent: absentKind(item),
       imgStyle: fitStyle(item, size),
       style: {
-        width: size + 'px',
+        width: boxW + 'px',
         height: size + 'px',
-        marginLeft: (-size / 2) + 'px',
+        marginLeft: (-boxW / 2) + 'px',
         transform: 'translate3d(' + x.toFixed(1) + 'px, 0, ' + z.toFixed(1) + 'px) rotateY(' + rot.toFixed(2) + 'deg)',
         // 中央に近いものほど手前に重ねる
         zIndex: String(1000 - Math.round(Math.abs(d) * 10)),
@@ -192,4 +215,4 @@ const centerItem = computed(function () { return itemAt(target.value) })
 
 // 設定画面で傾き・間隔を変えたらその場で描き直す（cfSlots は skinSettings を読んでいるので自動）。
 // 大きさが変わったら描く枚数も変わるので、前後を取り直す
-watch(function () { return [stageW.value, skinSettings.item_spacing] }, function () { requestAround() })
+watch(function () { return [stageW.value, stageH.value, skinSettings.item_spacing, skinSettings.item_size] }, function () { requestAround() })

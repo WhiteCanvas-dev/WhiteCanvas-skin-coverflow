@@ -97,11 +97,18 @@ function mountStage(el) {
   stageH.value = el.clientHeight
 }
 
-// アイテム 1 枚の一辺。縦は床の線より上に収まるように、横は左右に数枚見えるように
+// アイテム 1 枚の一辺。縦は床の線（舞台の高さの 70%）より上に収まるように、横は左右に数枚見えるように。
+// 設定の大きさ（item_size）で舞台に対する割合を変える。S が以前の大きさ（T229。小さいという声で M・L を足し、既定を M にした）
+const ITEM_SIZE_RATIO = {
+  s: { h: 0.5,  w: 0.3,  max: 560 },
+  m: { h: 0.58, w: 0.36, max: 720 },
+  l: { h: 0.66, w: 0.44, max: 900 },
+}
 const itemSize = computed(function () {
-  const byH = stageH.value * 0.5
-  const byW = stageW.value * 0.3
-  return Math.round(Math.max(96, Math.min(560, Math.min(byH, byW))))
+  const r = ITEM_SIZE_RATIO[skinSettings.item_size] || ITEM_SIZE_RATIO.m
+  const byH = stageH.value * r.h
+  const byW = stageW.value * r.w
+  return Math.round(Math.max(96, Math.min(r.max, Math.min(byH, byW))))
 })
 function tiltAngle() { return Math.max(30, Math.min(80, Number(skinSettings.tilt_angle) || 60)) }
 function spacingRatio() { return Math.max(12, Math.min(60, Number(skinSettings.item_spacing) || 28)) / 100 }
