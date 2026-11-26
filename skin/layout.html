@@ -159,11 +159,10 @@
           <img v-if="player.pageSrc2" class="cf-player__media" :src="player.pageSrc2" alt="" draggable="false" />
         </div>
 
-        <div v-if="player.needsRemux" class="cf-player__notice" @dblclick.stop>
-          <p>{{ t('coverflow.player.needsRemux') }}</p>
+        <div v-if="player.unplayable" class="cf-player__notice" @dblclick.stop>
+          <p>{{ t('coverflow.player.unplayable') }}</p>
           <div class="cf-player__notice-actions">
-            <button class="cf-player__btn cf-player__btn--primary" data-act="remux" :disabled="player.remuxing" @click="remuxAndPlay()">{{ player.remuxing ? t('coverflow.player.remuxing') : t('coverflow.player.remux') }}</button>
-            <button class="cf-player__btn" @click="openPlayerInViewer()">{{ t('coverflow.player.openDefault') }}</button>
+            <button class="cf-player__btn cf-player__btn--primary" @click="openPlayerInViewer()">{{ t('coverflow.player.openDefault') }}</button>
           </div>
         </div>
         <div v-else-if="player.error" class="cf-player__notice cf-player__notice--error">{{ player.error }}</div>

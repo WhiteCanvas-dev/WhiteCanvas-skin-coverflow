@@ -43,7 +43,7 @@ Change these under Settings → Skin → CoverFlow.
 
 - Only the items visible around the center are loaded, so large libraries stay fast.
 - Missing files are shown in pale gray with a badge that says why. Turn off "Show absent files in grid view" in the settings to leave them out.
-- Videos in TS format cannot be played as they are. Press "Convert and play" in the player to play them (the original file is left untouched).
+- Videos in TS format cannot be played in this player. Open them with "Open in the default viewer". To turn them into MP4, replace them with the Video Converter extension (video-convert).
 
 ## Source
 

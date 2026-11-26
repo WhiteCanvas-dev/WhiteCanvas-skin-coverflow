@@ -10,7 +10,7 @@ return {
   onKey, onWheel, onPointerDown, onPointerMove, onPointerUp,
   onItemClick, onItemDblClick, onItemContextMenu, onScrub, moveBy, movePage,
   // Skin 独自のプレーヤー（T164）
-  player, closePlayer, playerStep, openPlayerInViewer, remuxAndPlay, turnPage,
+  player, closePlayer, playerStep, openPlayerInViewer, turnPage,
   mountPlayerVideo, mountPlayerPanel, onVideoEvent, togglePlay, onSeekInput, onVolumeInput, toggleMute,
   onPlayerWheel, toggleFullscreen, formatClock, onPlayerMouseMove, onPlayerMouseLeave, onVideoClick, onPlayerDblClick, onPageInput, onPageChange, toggleSpread, pageLabel, readingRtl,
 }

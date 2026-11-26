@@ -13,8 +13,7 @@ const player = reactive({
   error: '',
   // 動画
   src: '',
-  needsRemux: false,
-  remuxing: false,
+  unplayable: false,
   playing: false,
   current: 0,
   duration: 0,
@@ -131,8 +130,7 @@ function resetPlayerMedia() {
   if (_videoEl) { try { _videoEl.pause() } catch (_) {} }
   if (_pageSeekTimer) { clearTimeout(_pageSeekTimer); _pageSeekTimer = null }
   player.src = ''
-  player.needsRemux = false
-  player.remuxing = false
+  player.unplayable = false
   player.playing = false
   player.current = 0
   player.duration = 0
@@ -143,38 +141,19 @@ function resetPlayerMedia() {
   player.shown = 1
 }
 
-// 動画: TS 形式で変換済みが無ければ、そのままでは再生できないので変換を案内する（コアのビューアーと同じ判断）。
-// 書庫の中の動画は変換の対象外（元ファイルが書庫の中にあるため）
+// 動画: 中身が TS 形式なら、ここ（<video>）では再生できないので、デフォルトのビューアーで開くよう案内する
+// （本体の一覧と同じ判断。getPreviewInfo の playable）。以前は本体の変換（remux）で再生していたが、本体から外した（T298）。
+// MP4 にしたいときは変換の Extension（video-convert）で置き換える。書庫の中の動画は調べない
 function prepareVideo(item, seq) {
   if (item.is_virtual) { player.src = fullSrc(item); return }
-  return api.media.playbackInfo(item.media_id).then(function (info) {
+  return api.media.getPreviewInfo(item.media_id).then(function (info) {
     if (seq !== _openSeq) return
-    if (info.actual_format === 'mpegts' && !info.has_remux_cache) {
-      player.needsRemux = true
+    if (info && info.playable === false) {
+      player.unplayable = true
       player.loading = false
       return
     }
     player.src = fullSrc(item)
-  })
-}
-
-function remuxAndPlay() {
-  const item = player.item
-  if (!item || player.remuxing) return
-  const seq = _openSeq
-  player.remuxing = true
-  player.error = ''
-  api.media.remux(item.media_id).then(function () {
-    if (seq !== _openSeq) return
-    player.remuxing = false
-    player.needsRemux = false
-    player.loading = true
-    // 変換後は ?size=full が remux.mp4 を返す。同じ URL だとキャッシュが使われるので印を付ける
-    player.src = fullSrc(item) + '&remux=' + Date.now()
-  }).catch(function (e) {
-    if (seq !== _openSeq) return
-    player.remuxing = false
-    player.error = api.i18n.t('coverflow.player.remuxFailed') + ' ' + String(e)
   })
 }
 
