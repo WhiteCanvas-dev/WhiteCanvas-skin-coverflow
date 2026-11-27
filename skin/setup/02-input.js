@@ -11,7 +11,48 @@ function setPanelMedia(item) {
 function onSettled(index) {
   const item = itemAt(index)
   if (item) setPanelMedia(item)
+  loadExtInfo(item)
 }
+
+// ── 中央のアイテムの Extension の情報（YouTube の再生数など） ──────────────
+// 止まったときだけ読む（流している間は読まない。読むたびに本体が Extension に問い合わせるため）。
+// api.media.getExtInfo は Extension ごとに { name, fields: [{ label, value, raw }] } を返す。ここでは 1 列に並べて出す
+const extInfo = ref({ mediaId: null, fields: [] })
+let _extInfoSeq = 0
+
+function loadExtInfo(item) {
+  // 前に頼んだ分の結果があとから届いても捨てる
+  const seq = ++_extInfoSeq
+  if (!item || skinSettings.show_ext_info === false) {
+    extInfo.value = { mediaId: null, fields: [] }
+    return
+  }
+  api.media.getExtInfo(item.media_id).then(function (list) {
+    if (seq !== _extInfoSeq) return
+    const fields = []
+    for (const ext of list || []) {
+      for (const f of ext.fields) {
+        if (f.value === '') continue
+        fields.push({ id: ext.extensionId + ':' + f.key, label: f.label, value: f.value, from: ext.name })
+      }
+    }
+    extInfo.value = { mediaId: item.media_id, fields: fields }
+  }).catch(function (e) {
+    if (seq === _extInfoSeq) extInfo.value = { mediaId: null, fields: [] }
+    console.error('[skin-coverflow] media.getExtInfo failed:', e)
+  })
+}
+
+// 中央が動いたあとも前のアイテムの情報を出さないよう、今の中央のものだけを渡す
+const centerExtFields = computed(function () {
+  const item = centerItem.value
+  return item && extInfo.value.mediaId === item.media_id ? extInfo.value.fields : []
+})
+
+// 設定を切り替えたら、止まっているアイテムの分を読み直す（オフなら消す）
+watch(function () { return skinSettings.show_ext_info }, function () {
+  loadExtInfo(settledIndex.value >= 0 ? itemAt(settledIndex.value) : null)
+})
 
 // コアのビューアーで開く（プレーヤーの「デフォルトのビューアーで開く」と、プレーヤーで開けない種類）。
 // デフォルト表示のダブルクリック（MediaGrid.vue）と同じく、一覧（タブの検索・絞り込み・並び順に従う）の読み込み済みの

@@ -45,5 +45,7 @@
   "coverflow.settings.tiltAngle.label": "Side tilt (degrees)",
   "coverflow.settings.itemSpacing.label": "Side spacing (%)",
   "coverflow.settings.reflection.label": "Floor reflection",
+  "coverflow.settings.showExtInfo.label": "Show extension info",
+  "coverflow.settings.showExtInfo.description": "Shows what extensions know about the centered item (such as YouTube views) below its name",
   "coverflow.manifest.description": "A skin that shows the selected item large in the center with the items on either side tilted back in 3D, so you can flow sideways and pick."
 }

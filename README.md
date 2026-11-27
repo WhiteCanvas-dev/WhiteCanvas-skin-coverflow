@@ -38,6 +38,7 @@ Change these under Settings → Skin → CoverFlow.
 | Side tilt (degrees) | How far the side items tilt back | 60 |
 | Side spacing (%) | The gap between items | 28 |
 | Floor reflection | Shows a reflection under the items | On |
+| Show extension info | Shows what extensions know about the centered item (such as YouTube views) below its name | On |
 
 ## Good to know
 

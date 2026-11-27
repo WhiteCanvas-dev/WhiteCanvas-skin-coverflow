@@ -89,6 +89,15 @@
                 <span v-if="centerItem.duration_ms">{{ formatDuration(centerItem.duration_ms) }}</span>
                 <span v-if="centerItem.rating" class="cf-info__rating">{{ '★'.repeat(centerItem.rating) }}</span>
               </div>
+              <!-- Extension の情報（api.media.getExtInfo）。長い値は省略し、全体はツールチップで -->
+              <div v-if="centerExtFields.length" class="cf-info__ext">
+                <span
+                  v-for="f in centerExtFields"
+                  :key="f.id"
+                  class="cf-info__ext-item"
+                  :title="f.from + ' · ' + f.label + ': ' + f.value"
+                ><span class="cf-info__ext-label">{{ f.label }}</span>{{ f.value }}</span>
+              </div>
             </template>
             <div v-else class="cf-info__title cf-info__title--empty">&nbsp;</div>
           </div>
