@@ -84,6 +84,7 @@
               <div class="cf-info__title" :title="centerItem.filename">{{ centerItem.filename }}</div>
               <div class="cf-info__meta">
                 <span class="cf-info__badge">{{ typeLabel(centerItem) }}</span>
+                <span v-if="centerSiteBadge" class="cf-info__site" :title="centerSiteBadge.name"><span class="cf-info__site-icon" v-html="centerSiteBadge.svgIcon"></span>{{ centerSiteBadge.name }}</span>
                 <span v-if="absentLabel(centerItem)" class="cf-info__badge cf-info__badge--absent">{{ absentLabel(centerItem) }}</span>
                 <span v-if="centerItem.width && centerItem.height">{{ centerItem.width }} × {{ centerItem.height }}</span>
                 <span v-if="centerItem.duration_ms">{{ formatDuration(centerItem.duration_ms) }}</span>

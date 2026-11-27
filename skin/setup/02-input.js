@@ -12,7 +12,32 @@ function onSettled(index) {
   const item = itemAt(index)
   if (item) setPanelMedia(item)
   loadExtInfo(item)
+  loadSiteBadge(item)
 }
+
+// ── 中央の Web ブックマークのサイト（YouTube などの Adapter が登録したロゴと名前） ──────
+// api.webBookmark.getSiteBadge は { name, svgIcon }（本体が無害化済みなので v-html で出してよい）か null
+const siteBadge = ref({ mediaId: null, badge: null })
+let _siteSeq = 0
+
+function loadSiteBadge(item) {
+  const seq = ++_siteSeq
+  if (!item || item.media_type !== 'web_bookmark') {
+    siteBadge.value = { mediaId: null, badge: null }
+    return
+  }
+  api.webBookmark.getSiteBadge(item.media_id).then(function (badge) {
+    if (seq === _siteSeq) siteBadge.value = { mediaId: item.media_id, badge: badge }
+  }).catch(function (e) {
+    if (seq === _siteSeq) siteBadge.value = { mediaId: null, badge: null }
+    console.error('[skin-coverflow] webBookmark.getSiteBadge failed:', e)
+  })
+}
+
+const centerSiteBadge = computed(function () {
+  const item = centerItem.value
+  return item && siteBadge.value.mediaId === item.media_id ? siteBadge.value.badge : null
+})
 
 // ── 中央のアイテムの Extension の情報（YouTube の再生数など） ──────────────
 // 止まったときだけ読む（流している間は読まない。読むたびに本体が Extension に問い合わせるため）。

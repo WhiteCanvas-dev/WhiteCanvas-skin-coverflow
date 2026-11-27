@@ -5,7 +5,7 @@ return {
   // <media-provider> とのつなぎ・舞台
   bindProvider, mountRoot, mountStage, provTotal,
   // 位置と描画
-  target, cfSlots, stageVars, centerItem, dragging, onLargeLoad, absentLabel, centerExtFields,
+  target, cfSlots, stageVars, centerItem, dragging, onLargeLoad, absentLabel, centerExtFields, centerSiteBadge,
   // 操作
   onKey, onWheel, onPointerDown, onPointerMove, onPointerUp,
   onItemClick, onItemDblClick, onItemContextMenu, onScrub, moveBy, movePage,

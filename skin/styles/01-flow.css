@@ -188,6 +188,21 @@
   border-color: color-mix(in srgb, var(--wc-color-danger, #e05050) 60%, transparent);
   color: var(--wc-color-danger, #e05050);
 }
+/* Web ブックマークのサイト（T290。Adapter が登録したロゴと名前） */
+.cf-info__site {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+}
+.cf-info__site-icon {
+  display: inline-flex;
+  width: 14px;
+  height: 14px;
+}
+.cf-info__site-icon svg {
+  width: 14px;
+  height: 14px;
+}
 .cf-info__rating {
   color: var(--skin-accent);
   letter-spacing: 1px;
