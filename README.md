@@ -10,6 +10,7 @@ A skin that shows the selected item large in the center, with the items on eithe
 
 - Lines up images, videos, archives, and web bookmarks in a single row you can flow through
 - Opens the selected item in a built-in player (video playback, page turning for archives)
+- Hover over the centered item to raise an info card (name, resolution, rating, website, extension info, and the video's contact sheet)
 - Uses the same search, type filter, sort, and filter controls as the default view
 
 ## Controls
@@ -21,11 +22,12 @@ A skin that shows the selected item large in the center, with the items on eithe
 | Drag | Grab the row and flow it |
 | Slider at the bottom | Jump to a distant position |
 | Double-click / <kbd>Enter</kbd> | Open in the player |
+| Hover over the centered item for half a second | Show the info card. Click a contact sheet frame to play from there in the player |
 | Button at the right edge | Show details in the right panel |
 
 ![Playing a video in the player](docs/player.webp)
 
-The player opens on top of the cover flow. Move the pointer to the top edge to reveal the control bar, and double-click to go full screen. "Open in the default viewer" switches to the regular viewer.
+The player opens on top of the cover flow. Move the pointer to the top edge to reveal the control bar, and double-click to go full screen. "Open in the default viewer" switches to the regular viewer (videos continue from where you were). The "File details" button in the bar (<kbd>I</kbd>) shows the name, rating, tags, and extension info on the right. Changing the volume shows the current level at the top.
 
 ## Settings
 
@@ -38,7 +40,9 @@ Change these under Settings → Skin → CoverFlow.
 | Side tilt (degrees) | How far the side items tilt back | 60 |
 | Side spacing (%) | The gap between items | 28 |
 | Floor reflection | Shows a reflection under the items | On |
-| Show extension info | Shows what extensions know about the centered item (such as YouTube views) below its name | On |
+| Preview the centered video | Plays 5 seconds of the video, muted and looping, when it stops at the center | On |
+| Show info card | Shows an info card above the centered item when you hover over it | On |
+| Show contact sheet | Shows the contact sheet frames below the centered video when you hover over it | On |
 
 ## Good to know
 

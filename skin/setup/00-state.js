@@ -97,7 +97,7 @@ function mountStage(el) {
   stageH.value = el.clientHeight
 }
 
-// アイテム 1 枚の一辺。縦は床の線（舞台の高さの 70%）より上に収まるように、横は左右に数枚見えるように。
+// アイテム 1 枚の一辺。縦は床の線（舞台の高さの 78%。01-flow.css の --cf-floor）より上に収まるように、横は左右に数枚見えるように。
 // 設定の大きさ（item_size）で舞台に対する割合を変える。S が以前の大きさ（T229。小さいという声で M・L を足し、既定を M にした）
 const ITEM_SIZE_RATIO = {
   s: { h: 0.5,  w: 0.3,  max: 560 },

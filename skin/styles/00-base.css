@@ -4,6 +4,8 @@ html, body, #app {
 }
 
 .cf-root {
+  /* 情報の浮き出し（T270）の板とコマを、この中の位置で置く */
+  position: relative;
   display: flex;
   flex-direction: column;
   width: 100%;

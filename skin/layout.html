@@ -53,6 +53,8 @@
                 @click="onItemClick(s)"
                 @dblclick="onItemDblClick(s)"
                 @contextmenu.prevent="onItemContextMenu(s, $event)"
+                @mouseenter="onItemEnter(s)"
+                @mouseleave="onItemLeave(s)"
               >
                 <div class="cf-item__frame">
                   <div v-if="s.item" class="cf-item__pic" :style="s.imgStyle">
@@ -65,6 +67,15 @@
                       alt=""
                       @load="onLargeLoad($event)"
                       @error="$event.target.remove()"
+                    />
+                    <!-- 中央の動画: 中央で止まったら、マウスを乗せなくても 5 秒を無音でくり返す（T270。ユーザーと決めた）。
+                         サムネイルの位置から流し、コンタクトシートのコマを押したらそのコマの位置から流す。専用ビューアーを開いている間は流さない -->
+                    <preview-clip
+                      v-if="s.center && s.item.media_type === 'video' && !s.absent && centerStill && !player.open && (skinSettings.preview_video !== false || sheetPreview.mediaId === s.item.media_id)"
+                      :media-id="s.item.media_id"
+                      media-type="video"
+                      :seconds="5"
+                      :start-sec="sheetPreview.mediaId === s.item.media_id ? sheetPreview.startSec : null"
                     />
                     <!-- 不在（ファイルが見つからない等）の印。理由は中央の情報行とツールチップで -->
                     <span v-if="s.absent" class="cf-item__absent" :title="absentLabel(s.item)" role="img" :aria-label="absentLabel(s.item)">
@@ -84,20 +95,10 @@
               <div class="cf-info__title" :title="centerItem.filename">{{ centerItem.filename }}</div>
               <div class="cf-info__meta">
                 <span class="cf-info__badge">{{ typeLabel(centerItem) }}</span>
-                <span v-if="centerSiteBadge" class="cf-info__site" :title="centerSiteBadge.name"><span class="cf-info__site-icon" v-html="centerSiteBadge.svgIcon"></span>{{ centerSiteBadge.name }}</span>
                 <span v-if="absentLabel(centerItem)" class="cf-info__badge cf-info__badge--absent">{{ absentLabel(centerItem) }}</span>
                 <span v-if="centerItem.width && centerItem.height">{{ centerItem.width }} × {{ centerItem.height }}</span>
                 <span v-if="centerItem.duration_ms">{{ formatDuration(centerItem.duration_ms) }}</span>
                 <span v-if="centerItem.rating" class="cf-info__rating">{{ '★'.repeat(centerItem.rating) }}</span>
-              </div>
-              <!-- Extension の情報（api.media.getExtInfo）。長い値は省略し、全体はツールチップで -->
-              <div v-if="centerExtFields.length" class="cf-info__ext">
-                <span
-                  v-for="f in centerExtFields"
-                  :key="f.id"
-                  class="cf-info__ext-item"
-                  :title="f.from + ' · ' + f.label + ': ' + f.value"
-                ><span class="cf-info__ext-label">{{ f.label }}</span>{{ f.value }}</span>
               </div>
             </template>
             <div v-else class="cf-info__title cf-info__title--empty">&nbsp;</div>
@@ -123,8 +124,89 @@
   </media-provider>
 
   <!-- Skin 独自のプレーヤー（T164）。カバーフローの上に重ねる。外側（暗い所）のクリックで閉じる -->
+  <!-- 情報の浮き出し（T270）。中央に 0.5 秒乗せると、像の上に情報の板、像の下にコンタクトシートのコマが浮き上がる。
+       舞台の外（ここ）に置き、像の位置を測って出す（setup/04-info.js の placeInfoBoard） -->
+  <Transition name="cf-board">
+    <div
+      v-if="infoBoard.visible && infoItem() && skinSettings.show_info_board !== false"
+      class="cf-board"
+      :style="infoBoard.boardStyle"
+      :title="t('coverflow.info.more')"
+      data-act="info-board"
+      @click="openInfoModal()"
+      @mouseenter="onBoardEnter()"
+      @mouseleave="onBoardLeave()"
+      @wheel.stop
+    >
+      <!-- ファイル名は画面の下の情報の行に出ているので、板には出さない。横に並べ、入りきらなければ折り返す -->
+      <div class="cf-board__meta">
+        <span class="cf-board__badge">{{ typeLabel(infoItem()) }}</span>
+        <span v-if="infoItem().width && infoItem().height">{{ infoItem().width }} × {{ infoItem().height }}</span>
+        <span v-if="infoItem().duration_ms">{{ formatDuration(infoItem().duration_ms) }}</span>
+        <span v-if="infoBoard.fileSize">{{ formatBytes(infoBoard.fileSize) }}</span>
+        <span class="cf-board__stars" @click.stop><RatingStars :media-id="infoBoard.mediaId" :rating="infoBoard.rating" @update:rating="onBoardRating($event)" /></span>
+        <span v-if="infoBoard.site" class="cf-board__site" :title="infoBoard.site.name"><span class="cf-board__site-icon" v-html="infoBoard.site.svgIcon"></span>{{ infoBoard.site.name }}</span>
+      </div>
+      <div v-if="infoBoard.ext.length" class="cf-board__ext">
+        <span v-for="f in infoBoard.ext" :key="f.id" class="cf-board__ext-item" :title="f.from + ' · ' + f.label + ': ' + f.value"><span class="cf-board__ext-label">{{ f.label }}</span>{{ f.value }}</span>
+      </div>
+      <div v-if="infoBoard.loading" class="cf-board__loading">{{ t('coverflow.loading') }}</div>
+    </div>
+  </Transition>
+  <Transition name="cf-sheet">
+    <div
+      v-if="infoBoard.visible && infoBoard.frames.length && skinSettings.show_contact_sheet !== false"
+      class="cf-sheet"
+      :style="infoBoard.sheetStyle"
+      data-act="info-sheet"
+      @mouseenter="onBoardEnter()"
+      @mouseleave="onBoardLeave()"
+      @wheel.stop
+    >
+      <button
+        v-for="(fr, i) in infoBoard.frames"
+        :key="fr.timeSec"
+        class="cf-sheet__frame"
+        :style="sheetFrameStyle(i, infoBoard.frames.length)"
+        :title="t('coverflow.info.playFrom', { time: formatClock(fr.timeSec) })"
+        :class="{ 'cf-sheet__frame--on': sheetPreview.mediaId === infoBoard.mediaId && sheetPreview.startSec === fr.timeSec }"
+        @click="onInfoFrameClick(fr)"
+        @dblclick="onInfoFrameDblClick(fr)"
+      ><img :src="fr.url" alt="" draggable="false" /><span>{{ formatClock(fr.timeSec) }}</span></button>
+    </div>
+  </Transition>
+
+  <!-- 情報のモーダル（T270）。板をクリックすると開く。すべての情報と、評価・タグの編集 -->
+  <div v-if="infoModal.open" class="cf-modal" data-act="info-modal" @click.self="closeInfoModal()" @wheel.stop>
+    <div class="cf-modal__panel" role="dialog" aria-modal="true">
+      <div class="cf-modal__head">
+        <span class="cf-modal__title">{{ infoModal.meta ? infoModal.meta.filename : '' }}</span>
+        <button class="cf-player__icon" :title="t('coverflow.player.close')" :aria-label="t('coverflow.player.close')" data-act="modal-close" @click="closeInfoModal()">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div v-if="infoModal.loading" class="cf-modal__empty">{{ t('coverflow.loading') }}</div>
+      <div v-else-if="infoModal.meta" class="cf-modal__body">
+        <section v-for="sec in infoModalSections()" :key="sec.id" class="cf-modal__section">
+          <div class="cf-modal__label">{{ sec.title }}</div>
+          <dl class="cf-modal__list">
+            <template v-for="r in sec.rows" :key="r.label"><dt>{{ r.label }}</dt><dd>{{ r.value }}</dd></template>
+          </dl>
+        </section>
+        <!-- 評価とタグは情報の下（ユーザーと決めた） -->
+        <div class="cf-modal__edit">
+          <div class="cf-modal__label">{{ t('coverflow.detail.rating') }}</div>
+          <RatingStars :media-id="infoModal.mediaId" :rating="infoModal.meta.rating" @update:rating="onModalRating($event)" />
+          <div class="cf-modal__label">{{ t('coverflow.detail.tags') }}</div>
+          <TagBar :overrideMediaId="infoModal.mediaId" />
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div v-if="player.open" class="cf-player" @click.self="closePlayer()">
     <div class="cf-player__panel" :class="{ 'cf-player__panel--fullscreen': player.fullscreen }" @vue:mounted="mountPlayerPanel($event.el)">
+     <div class="cf-player__main">
       <div
         class="cf-player__body"
         @wheel.prevent="onPlayerWheel($event)"
@@ -136,6 +218,9 @@
         <div class="cf-player__top" :class="{ 'cf-player__top--show': player.topVisible }" @dblclick.stop>
           <div class="cf-player__title" :title="player.item ? player.item.filename : ''">{{ player.item ? player.item.filename : '' }}</div>
           <span v-if="player.kind === 'archive' && player.pages.length" class="cf-player__count">{{ t('coverflow.player.page', { page: pageLabel(), total: player.pages.length }) }}</span>
+          <button class="cf-player__icon" :class="{ 'cf-player__icon--on': player.detailOpen }" :title="t('coverflow.player.detail')" :aria-label="t('coverflow.player.detail')" :aria-pressed="player.detailOpen" data-act="detail" @click="toggleDetail()">
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.2" stroke="currentColor" stroke-width="1.4"/><path d="M8 7.2v4M8 4.8v.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </button>
           <button class="cf-player__icon" :title="t('coverflow.player.openDefault')" :aria-label="t('coverflow.player.openDefault')" data-act="open-default" @click="openPlayerInViewer()">
             <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M9 2h5v5M14 2 8 8M12 9.5V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
@@ -178,6 +263,14 @@
         <div v-else-if="player.error" class="cf-player__notice cf-player__notice--error">{{ player.error }}</div>
         <div v-else-if="player.loading" class="cf-player__spinner" :aria-label="t('coverflow.loading')"></div>
 
+        <!-- 音量を変えたときの表示（デフォルトのビューアーと同じ。T270） -->
+        <Transition name="cf-toast">
+          <div v-if="player.volumeToast !== null" class="cf-player__toast" aria-live="polite">
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 6h2.5L8 3v10L4.5 10H2z" fill="currentColor"/><path v-if="player.volumeToast > 0" d="M10.5 5.5a3.5 3.5 0 0 1 0 5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path v-if="player.volumeToast > 50" d="M12.5 3.5a6.3 6.3 0 0 1 0 9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path v-if="player.volumeToast === 0" d="M10.5 6l4 4M14.5 6l-4 4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+            <span>{{ player.volumeToast }}%</span>
+          </div>
+        </Transition>
+
         <!-- 前後のファイル（書庫でもファイル単位。ページは ← → キーと下のシークバー） -->
         <button class="cf-player__side cf-player__side--prev" :title="t('coverflow.player.prev')" :aria-label="t('coverflow.player.prev')" data-act="prev" @dblclick.stop @click="playerStep(-1)">‹</button>
         <button class="cf-player__side cf-player__side--next" :title="t('coverflow.player.next')" :aria-label="t('coverflow.player.next')" data-act="next" @dblclick.stop @click="playerStep(1)">›</button>
@@ -216,6 +309,39 @@
           @change="onPageChange($event)"
         />
       </div>
+     </div>
+
+      <!-- ファイルの詳細（T270。デフォルトのビューアーの詳細と同じ項目。HTML の欄（AI のプロンプトなど）は出さない） -->
+      <aside v-if="player.detailOpen" class="cf-player__detail" data-act="detail-panel" @wheel.stop @dblclick.stop>
+        <div class="cf-player__detail-head">
+          <span>{{ t('coverflow.player.detail') }}</span>
+          <button class="cf-player__icon" :title="t('coverflow.player.close')" :aria-label="t('coverflow.player.close')" @click="toggleDetail()">
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <div v-if="player.detail.loading" class="cf-player__detail-empty">{{ t('coverflow.loading') }}</div>
+        <div v-else-if="player.detail.meta" class="cf-player__detail-body">
+          <dl class="cf-player__detail-list">
+            <dt>{{ t('coverflow.detail.filename') }}</dt><dd>{{ player.detail.meta.filename }}</dd>
+            <dt>{{ t('coverflow.detail.type') }}</dt><dd>{{ player.item ? typeLabel(player.item) : player.detail.meta.media_type }}</dd>
+            <template v-if="player.detail.meta.width && player.detail.meta.height"><dt>{{ t('coverflow.detail.resolution') }}</dt><dd>{{ player.detail.meta.width }} × {{ player.detail.meta.height }}</dd></template>
+            <template v-if="player.kind === 'video' && player.duration > 0"><dt>{{ t('coverflow.detail.duration') }}</dt><dd>{{ formatClock(player.duration) }}</dd></template>
+            <template v-if="player.detail.meta.file_size"><dt>{{ t('coverflow.detail.size') }}</dt><dd>{{ formatBytes(player.detail.meta.file_size) }}</dd></template>
+            <dt>{{ t('coverflow.detail.rating') }}</dt>
+            <dd><RatingStars :media-id="player.detail.mediaId" :rating="player.detail.meta.rating" @update:rating="onDetailRating($event)" /></dd>
+            <template v-if="player.detail.meta.full_path"><dt>{{ t('coverflow.detail.path') }}</dt><dd class="cf-player__detail-path">{{ player.detail.meta.full_path }}</dd></template>
+            <template v-if="player.detail.meta.source_url"><dt>URL</dt><dd class="cf-player__detail-path">{{ player.detail.meta.source_url }}</dd></template>
+          </dl>
+          <div class="cf-player__detail-label">{{ t('coverflow.detail.tags') }}</div>
+          <TagBar :overrideMediaId="player.detail.mediaId" />
+          <template v-for="ext in player.detail.ext" :key="ext.extensionId">
+            <div class="cf-player__detail-label">{{ ext.name }}</div>
+            <dl class="cf-player__detail-list">
+              <template v-for="f in ext.fields" :key="f.key"><dt>{{ f.label }}</dt><dd>{{ f.value }}</dd></template>
+            </dl>
+          </template>
+        </div>
+      </aside>
     </div>
   </div>
 </div>

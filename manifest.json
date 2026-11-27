@@ -1,7 +1,7 @@
 {
   "id": "skin-coverflow",
   "name": "CoverFlow",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "minAppVersion": "0.1.0",
   "description": "選んだアイテムを中央に大きく、左右を 3D で奥へ傾けて並べ、横に流して選ぶスキン",
   "descriptionKey": "coverflow.manifest.description",
@@ -91,12 +91,28 @@
       "labelKey": "coverflow.settings.reflection.label",
       "default": true
     },
-    "show_ext_info": {
+    "preview_video": {
       "type": "toggle",
-      "label": "Extension の情報を出す",
-      "labelKey": "coverflow.settings.showExtInfo.label",
-      "description": "中央のアイテムの下に、Extension が持っている情報（YouTube の再生数など）を出します",
-      "descriptionKey": "coverflow.settings.showExtInfo.description",
+      "label": "中央の動画をプレビューする",
+      "labelKey": "coverflow.settings.previewVideo.label",
+      "description": "動画が中央で止まったら、5 秒を無音でくり返します",
+      "descriptionKey": "coverflow.settings.previewVideo.description",
+      "default": true
+    },
+    "show_info_board": {
+      "type": "toggle",
+      "label": "情報の板を出す",
+      "labelKey": "coverflow.settings.showInfoBoard.label",
+      "description": "中央のアイテムにマウスを乗せると、上に情報の板を出します",
+      "descriptionKey": "coverflow.settings.showInfoBoard.description",
+      "default": true
+    },
+    "show_contact_sheet": {
+      "type": "toggle",
+      "label": "コンタクトシートを出す",
+      "labelKey": "coverflow.settings.showContactSheet.label",
+      "description": "中央の動画にマウスを乗せると、下にコンタクトシートのコマを出します",
+      "descriptionKey": "coverflow.settings.showContactSheet.description",
       "default": true
     }
   },

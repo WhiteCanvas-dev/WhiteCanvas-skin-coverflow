@@ -31,6 +31,11 @@ const player = reactive({
   fullscreen: false,
   // 上端に浮かぶ帯（ファイル名・ボタン）を出しているか。上端にマウスを近づけたときだけ出す
   topVisible: false,
+  // 音量を変えたときに画面の上に出す今の音量（%。T270。デフォルトのビューアーと同じ）。出していなければ null
+  volumeToast: null,
+  // ファイルの詳細（T270）。開閉はファイルを送っても保つ。detail は今のファイルの中身
+  detailOpen: false,
+  detail: { mediaId: null, loading: false, meta: null, ext: [] },
 })
 
 // 上端からこの高さ以内にマウスがあれば帯を出す（帯そのものの高さ + 少し）
@@ -61,6 +66,10 @@ function onPlayerDblClick() {
 }
 
 let _viewerSettings = null
+// 開いたあと、この位置（秒）から再生する（板のコンタクトシートのコマから開いたとき。T270）
+let _pendingStartSec = null
+let _volumeToastTimer = null
+let _detailSeq = 0
 let _videoEl = null
 let _panelEl = null
 let _openSeq = 0
@@ -87,14 +96,20 @@ function fullSrc(item) {
   return 'http://thumb.localhost/media/' + item.media_id + '?size=full'
 }
 
-// 開く。プレーヤーで扱えない種類（Web ブックマーク等）はコアのビューアーで開く
-function openPlayer(index) {
+// 開く。プレーヤーで扱えない種類（Web ブックマーク等）はコアのビューアーで開く。
+// startSec（秒）を渡すと、動画をその位置から再生する（板のコンタクトシートのコマ。T270）
+function openPlayer(index, startSec) {
   const item = itemAt(index)
   if (!item) return
   const kind = playerKind(item)
-  if (!kind) { openInViewer(index); return }
+  if (!kind) { openInViewer(index, startSec); return }
   const seq = ++_openSeq
   resetPlayerMedia()
+  _pendingStartSec = kind === 'video' && typeof startSec === 'number' && startSec > 0 ? startSec : null
+  // ビューアーの設定（音量の既定・前回を引き継ぐか・刻み）は開くたびに読み直す。設定画面やデフォルトのビューアーで
+  // 変えた分を、次に開いたときから使う（以前は最初の 1 回しか読まず、あとで変えても反映されなかった。T270）
+  _viewerSettings = null
+  if (player.detailOpen) loadDetail(item)
   player.open = true
   player.index = index
   player.item = item
@@ -279,6 +294,9 @@ function closePlayer() {
   player.error = ''
   player.loading = false
   player.topVisible = false
+  player.volumeToast = null
+  if (_volumeToastTimer) { clearTimeout(_volumeToastTimer); _volumeToastTimer = null }
+  _pendingStartSec = null
   if (_clickTimer) { clearTimeout(_clickTimer); _clickTimer = null }
   if (_rootEl) _rootEl.focus({ preventScroll: true })
 }
@@ -291,10 +309,40 @@ function playerStep(delta) {
   openPlayer(next)
 }
 
+// 動画は今の再生位置を渡して、デフォルトのビューアーで続きから再生する（T270）
 function openPlayerInViewer() {
   const index = player.index
+  const at = player.kind === 'video' && _videoEl ? _videoEl.currentTime : 0
   closePlayer()
-  openInViewer(index)
+  openInViewer(index, at)
+}
+
+// ── ファイルの詳細（T270。デフォルトのビューアーの詳細と同じ項目: 名前・種類・解像度・長さ・評価・パス・URL・タグ・
+// Extension の情報）。AI のプロンプトなどの HTML の欄は出さない（Skin には値だけを渡す。T288） ──
+function toggleDetail() {
+  player.detailOpen = !player.detailOpen
+  if (player.detailOpen && player.item) loadDetail(player.item)
+}
+
+function loadDetail(item) {
+  const seq = ++_detailSeq
+  player.detail = { mediaId: item.media_id, loading: true, meta: null, ext: [] }
+  Promise.all([
+    api.media.getMetadata(item.media_id),
+    api.media.getExtInfo(item.media_id).catch(function () { return [] }),
+  ]).then(function (r) {
+    if (seq !== _detailSeq) return
+    player.detail = { mediaId: item.media_id, loading: false, meta: r[0], ext: r[1] || [] }
+  }).catch(function (e) {
+    if (seq !== _detailSeq) return
+    player.detail = { mediaId: item.media_id, loading: false, meta: null, ext: [] }
+    console.error('[skin-coverflow] 詳細を読めませんでした:', e)
+  })
+}
+
+function onDetailRating(rating) {
+  if (player.detail.meta) player.detail.meta.rating = rating
+  if (player.item) player.item.rating = rating
 }
 
 // ── 動画の操作 ──────────────────────────────────────────────
@@ -311,7 +359,16 @@ function mountPlayerPanel(el) {
 function onVideoEvent(e) {
   const v = e.target
   switch (e.type) {
-    case 'loadedmetadata': player.duration = v.duration || 0; player.loading = false; v.play().catch(function () {}); break
+    case 'loadedmetadata':
+      player.duration = v.duration || 0
+      player.loading = false
+      if (_pendingStartSec !== null) {
+        v.currentTime = Math.min(_pendingStartSec, Math.max(0, player.duration - 0.5))
+        player.current = v.currentTime
+        _pendingStartSec = null
+      }
+      v.play().catch(function () {})
+      break
     case 'timeupdate': player.current = v.currentTime; break
     case 'play': player.playing = true; break
     case 'pause': case 'ended': player.playing = false; break
@@ -339,11 +396,19 @@ function onSeekInput(e) {
   seekTo(Number(e.target.value))
 }
 
+// 音量を変えたら画面の上に今の音量を少しの間出す（デフォルトのビューアーの音量の表示と同じ。T270）
+function showVolumeToast(pct) {
+  player.volumeToast = pct
+  if (_volumeToastTimer) clearTimeout(_volumeToastTimer)
+  _volumeToastTimer = setTimeout(function () { player.volumeToast = null; _volumeToastTimer = null }, 1200)
+}
+
 function setVolume(v) {
   const vol = Math.max(0, Math.min(1, Math.round(v * 100) / 100))
   player.volume = vol
   player.muted = vol === 0
   if (_videoEl) { _videoEl.volume = vol; _videoEl.muted = vol === 0 }
+  showVolumeToast(Math.round(vol * 100))
   // 「前回の音量を引き継ぐ」ならビューアーと共有する（動かしている間は書き込みを間引く）
   if (_viewerSettings && _viewerSettings.volumeMode === 'inherit') {
     _viewerSettings.lastVolume = vol
@@ -364,6 +429,7 @@ function toggleMute() {
   } else {
     player.muted = true
     _videoEl.muted = true
+    showVolumeToast(0)
   }
 }
 
@@ -422,6 +488,8 @@ document.addEventListener('keydown', function (e) {
 // ── キー（プレーヤーを開いている間。02-input.js の onKey から呼ばれる） ─────────
 function onPlayerKey(e) {
   const tag = e.target && e.target.tagName
+  // 詳細のタグの入力欄など、文字を打つ所ではキーを奪わない（i・f・Space・Esc は入力欄のもの。T270）
+  if ((tag === 'INPUT' && e.target.type !== 'range') || tag === 'TEXTAREA' || (e.target && e.target.isContentEditable)) return
   // シークバー・音量のスライダーにフォーカスがあるときの ← → はスライダーに任せる
   if (tag === 'INPUT' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown')) return
   let handled = true
@@ -447,9 +515,19 @@ function onPlayerKey(e) {
     case 'PageUp': playerStep(-1); break
     case 'PageDown': playerStep(1); break
     case 'f': case 'F': toggleFullscreen(); break
+    case 'i': case 'I': toggleDetail(); break
     default: handled = false
   }
   if (handled) e.preventDefault()
+}
+
+function formatBytes(n) {
+  if (!n || n < 0) return ''
+  const units = ['B', 'KB', 'MB', 'GB', 'TB']
+  let i = 0
+  let v = n
+  while (v >= 1024 && i < units.length - 1) { v /= 1024; i++ }
+  return (i === 0 ? String(v) : v.toFixed(v >= 100 ? 0 : 1)) + ' ' + units[i]
 }
 
 function formatClock(sec) {

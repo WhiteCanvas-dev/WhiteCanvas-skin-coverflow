@@ -17,7 +17,7 @@
 
 .cf-player__panel {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   width: 60%;
   height: 60%;
   min-width: 420px;
@@ -37,6 +37,115 @@
   border: none;
   border-radius: 0;
   background: #000;
+}
+
+/* 映像と操作部の列（右に詳細を出すとこの列が狭くなる。T270） */
+.cf-player__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* ファイルの詳細（T270。デフォルトのビューアーの詳細と同じく右に出す） */
+.cf-player__detail {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  width: 300px;
+  overflow: hidden;
+  border-left: 1px solid var(--skin-border);
+  background: var(--skin-bg-surface);
+  color: var(--skin-text-primary);
+  font-size: 12px;
+}
+.cf-player__detail-head {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  height: 40px;
+  padding: 0 6px 0 14px;
+  border-bottom: 1px solid var(--skin-border);
+  font-weight: 600;
+}
+.cf-player__detail-head .cf-player__icon {
+  color: var(--skin-text-secondary);
+}
+.cf-player__detail-body {
+  flex: 1;
+  padding: 10px 14px 16px;
+  overflow-y: auto;
+}
+.cf-player__detail-empty {
+  padding: 14px;
+  color: var(--skin-text-secondary);
+}
+.cf-player__detail-list {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 12px;
+  align-items: baseline;
+  margin: 0 0 12px;
+}
+.cf-player__detail-list dt {
+  color: var(--skin-text-secondary);
+  white-space: nowrap;
+}
+.cf-player__detail-list dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.cf-player__detail-path {
+  color: var(--skin-text-secondary);
+  font-size: 11px;
+}
+.cf-player__detail-label {
+  margin: 12px 0 6px;
+  color: var(--skin-text-secondary);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* 音量を変えたときの表示（T270。デフォルトのビューアーの .vw-volume-toast と同じ見た目） */
+.cf-player__toast {
+  position: absolute;
+  top: 20px;
+  left: 50%;
+  z-index: 4;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 6px 14px;
+  border-radius: 20px;
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(4px);
+  color: #fff;
+  font-size: 13px;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+.cf-player__toast svg {
+  width: 14px;
+  height: 14px;
+}
+.cf-toast-enter-active,
+.cf-toast-leave-active {
+  transition: opacity 0.18s ease;
+}
+.cf-toast-enter-from,
+.cf-toast-leave-to {
+  opacity: 0;
+}
+
+/* 押してある状態のボタン（詳細を開いているとき） */
+.cf-player__icon--on {
+  color: var(--skin-accent) !important;
 }
 
 /* 上端に浮かぶ帯（デフォルトのビューアーと同じく、上端にマウスを近づけたときだけ出す） */

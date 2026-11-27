@@ -11,81 +11,23 @@ function setPanelMedia(item) {
 function onSettled(index) {
   const item = itemAt(index)
   if (item) setPanelMedia(item)
-  loadExtInfo(item)
-  loadSiteBadge(item)
 }
-
-// ── 中央の Web ブックマークのサイト（YouTube などの Adapter が登録したロゴと名前） ──────
-// api.webBookmark.getSiteBadge は { name, svgIcon }（本体が無害化済みなので v-html で出してよい）か null
-const siteBadge = ref({ mediaId: null, badge: null })
-let _siteSeq = 0
-
-function loadSiteBadge(item) {
-  const seq = ++_siteSeq
-  if (!item || item.media_type !== 'web_bookmark') {
-    siteBadge.value = { mediaId: null, badge: null }
-    return
-  }
-  api.webBookmark.getSiteBadge(item.media_id).then(function (badge) {
-    if (seq === _siteSeq) siteBadge.value = { mediaId: item.media_id, badge: badge }
-  }).catch(function (e) {
-    if (seq === _siteSeq) siteBadge.value = { mediaId: null, badge: null }
-    console.error('[skin-coverflow] webBookmark.getSiteBadge failed:', e)
-  })
-}
-
-const centerSiteBadge = computed(function () {
-  const item = centerItem.value
-  return item && siteBadge.value.mediaId === item.media_id ? siteBadge.value.badge : null
-})
-
-// ── 中央のアイテムの Extension の情報（YouTube の再生数など） ──────────────
-// 止まったときだけ読む（流している間は読まない。読むたびに本体が Extension に問い合わせるため）。
-// api.media.getExtInfo は Extension ごとに { name, fields: [{ label, value, raw }] } を返す。ここでは 1 列に並べて出す
-const extInfo = ref({ mediaId: null, fields: [] })
-let _extInfoSeq = 0
-
-function loadExtInfo(item) {
-  // 前に頼んだ分の結果があとから届いても捨てる
-  const seq = ++_extInfoSeq
-  if (!item || skinSettings.show_ext_info === false) {
-    extInfo.value = { mediaId: null, fields: [] }
-    return
-  }
-  api.media.getExtInfo(item.media_id).then(function (list) {
-    if (seq !== _extInfoSeq) return
-    const fields = []
-    for (const ext of list || []) {
-      for (const f of ext.fields) {
-        if (f.value === '') continue
-        fields.push({ id: ext.extensionId + ':' + f.key, label: f.label, value: f.value, from: ext.name })
-      }
-    }
-    extInfo.value = { mediaId: item.media_id, fields: fields }
-  }).catch(function (e) {
-    if (seq === _extInfoSeq) extInfo.value = { mediaId: null, fields: [] }
-    console.error('[skin-coverflow] media.getExtInfo failed:', e)
-  })
-}
-
-// 中央が動いたあとも前のアイテムの情報を出さないよう、今の中央のものだけを渡す
-const centerExtFields = computed(function () {
-  const item = centerItem.value
-  return item && extInfo.value.mediaId === item.media_id ? extInfo.value.fields : []
-})
-
-// 設定を切り替えたら、止まっているアイテムの分を読み直す（オフなら消す）
-watch(function () { return skinSettings.show_ext_info }, function () {
-  loadExtInfo(settledIndex.value >= 0 ? itemAt(settledIndex.value) : null)
-})
 
 // コアのビューアーで開く（プレーヤーの「デフォルトのビューアーで開く」と、プレーヤーで開けない種類）。
 // デフォルト表示のダブルクリック（MediaGrid.vue）と同じく、一覧（タブの検索・絞り込み・並び順に従う）の読み込み済みの
 // アイテムを全部渡し、ビューアー内で前後に送れるようにする。Web ブックマークはビューアーで送れないので除く
-function openInViewer(index) {
+// startSec（秒）を渡すと、動画をその位置から再生する（専用ビューアーの「デフォルトのビューアーで開く」で続きから。T270）。
+// そのときは「拡張子ごとに外部アプリで開く」の設定を見ずにコアのビューアーで開く（ボタンが「デフォルトのビューアーで開く」なので）
+function openInViewer(index, startSec) {
   const item = itemAt(index)
   if (!item) return
   const items = (provItems.value || []).filter(function (it) { return it && it.media_type !== 'web_bookmark' })
+  if (typeof startSec === 'number' && startSec > 0 && item.media_type === 'video') {
+    const ids = items.map(function (it) { return it.media_id })
+    const at = ids.indexOf(item.media_id)
+    api.media.openViewer(item.media_id, at >= 0 ? ids : [item.media_id], at >= 0 ? at : 0, startSec).catch(console.error)
+    return
+  }
   api.media.open(item.media_id, items).catch(console.error)
 }
 
@@ -118,6 +60,12 @@ function movePage(dir) {
 function onKey(e) {
   // プレーヤーを開いている間のキーはプレーヤーが受ける（03-player.js）
   if (player.open) { onPlayerKey(e); return }
+  // 情報のモーダル（T270）を開いている間は Esc で閉じるだけ。カバーフローは動かさない（タグの入力欄の Esc は入力欄のもの）
+  if (infoModal.open) {
+    const t0 = e.target && e.target.tagName
+    if (e.key === 'Escape' && t0 !== 'INPUT' && t0 !== 'TEXTAREA') { closeInfoModal(); e.preventDefault() }
+    return
+  }
   // 検索欄などの入力中は横取りしない
   const tag = e.target && e.target.tagName
   if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target && e.target.isContentEditable)) return
