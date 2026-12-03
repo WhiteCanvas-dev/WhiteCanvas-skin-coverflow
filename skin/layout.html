@@ -263,6 +263,9 @@
         <div v-else-if="player.error" class="cf-player__notice cf-player__notice--error">{{ player.error }}</div>
         <div v-else-if="player.loading" class="cf-player__spinner" :aria-label="t('coverflow.loading')"></div>
 
+        <!-- 大きすぎる画像で縮小版を出しているときの注意書き（T335。コアのビューアーと同じ文言） -->
+        <div v-if="player.oversized && player.kind === 'image'" class="cf-player__oversized" data-testid="cf-player-oversized" :title="t('coverflow.player.oversizedHint')">{{ t('coverflow.player.oversized') }}</div>
+
         <!-- 音量を変えたときの表示（デフォルトのビューアーと同じ。T270） -->
         <Transition name="cf-toast">
           <div v-if="player.volumeToast !== null" class="cf-player__toast" aria-live="polite">

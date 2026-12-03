@@ -13,6 +13,8 @@
   "coverflow.type.other": "Other",
   "coverflow.player.close": "Close",
   "coverflow.player.openDefault": "Open in the default viewer",
+  "coverflow.player.oversized": "This image is too large, so a reduced version is shown",
+  "coverflow.player.oversizedHint": "Open it in an external app to see it at full size",
   "coverflow.player.fullscreen": "Full screen",
   "coverflow.player.exitFullscreen": "Exit full screen",
   "coverflow.player.play": "Play",

@@ -13,6 +13,8 @@
   "coverflow.type.other": "その他",
   "coverflow.player.close": "閉じる",
   "coverflow.player.openDefault": "デフォルトのビューアーで開く",
+  "coverflow.player.oversized": "サイズが大きすぎるため、縮小版を表示しています",
+  "coverflow.player.oversizedHint": "元の大きさで見るには、外部アプリで開いてください",
   "coverflow.player.fullscreen": "全画面",
   "coverflow.player.exitFullscreen": "全画面を終了",
   "coverflow.player.play": "再生",

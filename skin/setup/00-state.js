@@ -55,9 +55,12 @@ function bindProvider(items, totalCount, requestItemRange) {
     if (isNewList) jumpTo(0, true)
     else jumpTo(Math.min(target.value, Math.max(0, totalCount - 1)), true)
     requestAround()
+    _tryRestoreCenter()
     return
   }
   if (provTotal.value !== totalCount) provTotal.value = totalCount
+  // 読み込み済みの範囲が増えた（items の中身が埋まった）ときも呼ばれる。タブに預けた真ん中を探す（06-view-state.js）
+  _tryRestoreCenter()
 }
 
 function itemAt(index) {

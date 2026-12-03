@@ -14,6 +14,8 @@ const player = reactive({
   // 動画
   src: '',
   unplayable: false,
+  // 画像が大きすぎて、本体が縮小版（L サイズ）を返している（T335。コアのビューアーと同じく上に注意書きを出す）
+  oversized: false,
   playing: false,
   current: 0,
   duration: 0,
@@ -134,6 +136,12 @@ function openPlayer(index, startSec) {
     if (kind === 'video') return prepareVideo(item, seq)
     if (kind === 'archive') return prepareArchive(item, seq)
     player.src = fullSrc(item)
+    // 大きすぎる画像なら注意書きを出す。この口が無い本体（T335 より前）では出さないだけ
+    if (api.media.isOversized) {
+      api.media.isOversized(item.media_id).then(function (big) {
+        if (seq === _openSeq) player.oversized = !!big
+      }).catch(function () {})
+    }
   }).catch(function (e) {
     if (seq === _openSeq) player.error = String(e)
   }).then(function () {
@@ -146,6 +154,7 @@ function resetPlayerMedia() {
   if (_pageSeekTimer) { clearTimeout(_pageSeekTimer); _pageSeekTimer = null }
   player.src = ''
   player.unplayable = false
+  player.oversized = false
   player.playing = false
   player.current = 0
   player.duration = 0

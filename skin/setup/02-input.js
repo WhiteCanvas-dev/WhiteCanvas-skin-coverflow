@@ -11,6 +11,7 @@ function setPanelMedia(item) {
 function onSettled(index) {
   const item = itemAt(index)
   if (item) setPanelMedia(item)
+  _saveCenter(index)
 }
 
 // コアのビューアーで開く（プレーヤーの「デフォルトのビューアーで開く」と、プレーヤーで開けない種類）。

@@ -111,6 +111,25 @@
   text-transform: uppercase;
 }
 
+/* 大きすぎる画像で縮小版を出しているときの注意書き（T335。コアのビューアーの .vw-oversized と同じ役目）。
+   帯（.cf-player__top）は上端にマウスを近づけたときしか出ないので、その下に常に出す */
+.cf-player__oversized {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 3;
+  max-width: 80%;
+  padding: 4px 12px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transform: translateX(-50%);
+}
+
 /* 音量を変えたときの表示（T270。デフォルトのビューアーの .vw-volume-toast と同じ見た目） */
 .cf-player__toast {
   position: absolute;
