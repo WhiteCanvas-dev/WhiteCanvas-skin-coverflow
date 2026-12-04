@@ -47,7 +47,7 @@
   "coverflow.settings.tiltAngle.label": "左右の傾き（度）",
   "coverflow.settings.itemSpacing.label": "左右の間隔（%）",
   "coverflow.settings.reflection.label": "床の映り込み",
-  "coverflow.manifest.description": "選んだアイテムを中央に大きく、左右を 3D で奥へ傾けて並べ、横に流して選ぶスキン",
+  "coverflow.manifest.description": "選んだアイテムを中央に大きく出し、左右を 3D で並べて横に流して選ぶスキン。",
   "coverflow.player.detail": "ファイルの詳細",
   "coverflow.detail.filename": "ファイル名",
   "coverflow.detail.type": "種類",

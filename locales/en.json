@@ -47,7 +47,7 @@
   "coverflow.settings.tiltAngle.label": "Side tilt (degrees)",
   "coverflow.settings.itemSpacing.label": "Side spacing (%)",
   "coverflow.settings.reflection.label": "Floor reflection",
-  "coverflow.manifest.description": "A skin that shows the selected item large in the center with the items on either side tilted back in 3D, so you can flow sideways and pick.",
+  "coverflow.manifest.description": "A skin that shows the selected item large in the center, with the others lined up in 3D on either side to flick through.",
   "coverflow.player.detail": "File details",
   "coverflow.detail.filename": "File name",
   "coverflow.detail.type": "Type",
