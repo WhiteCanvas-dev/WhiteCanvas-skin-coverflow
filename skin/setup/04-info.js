@@ -62,6 +62,14 @@ function onBoardEnter() {
 
 function onBoardLeave() {
   boardHovered.value = false
+  // コマの並びは像の下に重なることがある（T365 で平らに並べてから）。並びから外へ出たときは像の「離れた」が来ないので、
+  // ここでも少し待って「乗っている」を外す（像やコマに入り直せば、onItemEnter / onBoardEnter が取り消す）
+  const at = hoveredIndex.value
+  if (_leaveTimer) clearTimeout(_leaveTimer)
+  _leaveTimer = setTimeout(function () {
+    _leaveTimer = null
+    if (!boardHovered.value && hoveredIndex.value === at) hoveredIndex.value = -1
+  }, LEAVE_GRACE_MS)
 }
 
 function hideInfoBoard() {
@@ -201,106 +209,45 @@ function onBoardRating(rating) {
   if (cached) cached.rating = rating
 }
 
-// コンタクトシートのコマを、像の前に弧で並べる（カバーフローと同じく立体に見せる）。中央がいちばん手前で、両端に行くほど
-// 奥へ下がる（並ぶ曲線は SHEET_ARC_DEPTH_PX で決める）。コマの向きは曲線とは別に、正面寄りに少しだけ外へ向ける（SHEET_TILT_MAX_DEG）。
-// 曲線に沿って向けると、端のコマが斜めを向きすぎて見づらかった（ユーザーと決めた）。
-// 弧の進み具合は、隣のコマとの差を SHEET_ARC_STEP までにする（コマが少ない動画で、端までに急に曲がらないように）
+// コンタクトシートのコマを、像の下に横一列・同じ高さで並べる（T365。以前は像の前に弧で並べていたが、横一列にした。ユーザーから）。
+// 大きさは弧のときの真ん中のコマにそろえ、使える幅に収まらなければ縮める
+// 弧のときの奥行きと遠近（大きさを弧のときの真ん中のコマにそろえるための計算にだけ使う）
 const SHEET_ARC_DEPTH_PX = 360
-// 真ん中を下げる深さ（両端の高さはそのままで、真ん中ほど下げる）。奥行きだけだと上下の動きが小さく、並ぶ線が弧に見えにくかった
-const SHEET_ARC_DROP_PX = 44
-const SHEET_TILT_MAX_DEG = 12
 const SHEET_ARC_STEP = 0.3
-// .cf-sheet の perspective（01-flow.css）と同じ値。奥のコマが遠近で小さく・真ん中へ寄って見える量の計算に使う
 const SHEET_PERSPECTIVE_PX = 1400
-// 隣のコマとの見た目の隙間（px）と、1 コマの幅の上限・下限
+// 弧のときに真ん中のコマを下げていた量（並びの高さを、弧のときの真ん中のコマの位置にそろえる）
+const SHEET_ARC_DROP_PX = 44
+// 隣のコマとの隙間（px。.cf-sheet の gap と同じ）と、1 コマの幅の上限・下限
 const SHEET_GAP_VISUAL_PX = 12
 const SHEET_FRAME_MAX_PX = 160
 const SHEET_FRAME_MIN_PX = 64
 
-// コマの幅と置き場所をまとめて決める（n が変わったときだけ計算し直す）。
-// 奥（z < 0）のコマは遠近で perspective / (perspective - z) 倍に小さく見え、真ん中へ寄って見える。各コマの見た目の幅を
-// 足し合わせて見た目の中心を決め、そこへ来るよう外へずらす（隣との見た目の隙間がどこも同じになる。ユーザーと決めた）
-let _sheetLayout = { n: -1, maxW: -1, w: 0, items: [] }
+// 1 コマの幅（n と使える幅が変わったときだけ計算し直す）
+let _sheetLayout = { n: -1, maxW: -1, w: 0 }
 function sheetLayout(n) {
   const maxW = Math.max(240, (infoBoard.sheetMaxW || 1200))
   if (_sheetLayout.n === n && _sheetLayout.maxW === maxW) return _sheetLayout
+  // 弧のときの真ん中のコマの幅（奥のコマは遠近で小さく見える分、見た目の幅の合計が n 個ぶんより小さかった）
   const half = (n - 1) / 2
   const step = half > 0 ? Math.min(SHEET_ARC_STEP, 1 / half) : 0
-  const raw = []
+  let scaleSum = 0
   for (let i = 0; i < n; i++) {
-    const u = (i - half) * step // 両端で最大 ±1
-    const z = -u * u * SHEET_ARC_DEPTH_PX
-    raw.push({ u: u, z: z, scale: SHEET_PERSPECTIVE_PX / (SHEET_PERSPECTIVE_PX - z) })
+    const u = (i - half) * step
+    scaleSum += SHEET_PERSPECTIVE_PX / (SHEET_PERSPECTIVE_PX + u * u * SHEET_ARC_DEPTH_PX)
   }
-  // 見た目の幅の合計が使える幅に収まるよう、1 コマの幅を決める
-  const scaleSum = raw.reduce(function (a, r) { return a + r.scale }, 0)
-  const w = Math.max(SHEET_FRAME_MIN_PX, Math.min(SHEET_FRAME_MAX_PX, (maxW - SHEET_GAP_VISUAL_PX * (n - 1)) / scaleSum))
-  const total = w * scaleSum + SHEET_GAP_VISUAL_PX * (n - 1)
-  let x = -total / 2
-  const items = raw.map(function (r, i) {
-    const vw = w * r.scale
-    const center = x + vw / 2 // 見た目の中心（列の真ん中から）
-    x += vw + SHEET_GAP_VISUAL_PX
-    // 平らに並べたときの中心（flex の位置。隙間は SHEET_GAP_VISUAL_PX）から、見た目の中心へ来るようにずらす
-    const flat = (i - half) * (w + SHEET_GAP_VISUAL_PX)
-    return { u: r.u, z: r.z, dx: center / r.scale - flat }
-  })
-  _sheetLayout = { n: n, maxW: maxW, w: w, items: items }
+  const room = maxW - SHEET_GAP_VISUAL_PX * (n - 1)
+  const arcW = room / scaleSum
+  const fitW = room / n
+  const w = Math.max(SHEET_FRAME_MIN_PX, Math.min(SHEET_FRAME_MAX_PX, arcW, fitW))
+  _sheetLayout = { n: n, maxW: maxW, w: w }
   return _sheetLayout
 }
 
-// 計算だけでは、奥のコマの見た目の大きさが合わない（回転・視点の高さなどで、式より小さく見える）。そこで、出したあとに
-// 実際の見た目の位置と幅を測り、隣との見た目の隙間が等しくなるよう、足りない分を足す（sheetFix）
-const sheetFix = reactive({ key: '', dx: [] })
-function sheetFixKey(n) { return infoBoard.mediaId + ':' + n + ':' + (infoBoard.sheetMaxW || 0) }
-
-function fixSheetGaps() {
-  if (!_rootEl || !infoBoard.visible) return
-  const els = Array.from(_rootEl.querySelectorAll('.cf-sheet .cf-sheet__frame'))
-  const n = els.length
-  if (n < 2 || n !== infoBoard.frames.length) return
-  const layout = sheetLayout(n)
-  const key = sheetFixKey(n)
-  const prev = sheetFix.key === key ? sheetFix.dx.slice() : new Array(n).fill(0)
-  const rects = els.map(function (e) { return e.getBoundingClientRect() })
-  const widths = rects.map(function (r) { return r.width })
-  const centers = rects.map(function (r) { return r.left + r.width / 2 })
-  // 今の見た目の幅のまま、隙間を SHEET_GAP_VISUAL_PX にそろえたときの中心（全体の真ん中は今のまま）
-  const total = widths.reduce(function (a, v) { return a + v }, 0) + SHEET_GAP_VISUAL_PX * (n - 1)
-  const mid = (centers[0] - widths[0] / 2 + centers[n - 1] + widths[n - 1] / 2) / 2
-  let x = mid - total / 2
-  const next = prev.map(function (d, i) {
-    const want = x + widths[i] / 2
-    x += widths[i] + SHEET_GAP_VISUAL_PX
-    // 見た目で動かしたい量を、そのコマの縮み方（見た目の幅 / 元の幅）で割って、ずらす量に直す
-    const scale = widths[i] / layout.w || 1
-    return d + (want - centers[i]) / scale
-  })
-  sheetFix.key = key
-  sheetFix.dx = next
-}
-
-// コマが出たら（出し直したら）、描かれてから 2 回測って合わせる（1 回目のずれ方で縮み方が少し変わるため）
-watch(function () { return [infoBoard.visible, infoBoard.mediaId, infoBoard.frames.length, infoBoard.sheetMaxW] }, function () {
-  if (!infoBoard.visible || infoBoard.frames.length < 2) return
-  requestAnimationFrame(function () {
-    requestAnimationFrame(function () {
-      fixSheetGaps()
-      requestAnimationFrame(function () { requestAnimationFrame(fixSheetGaps) })
-    })
-  })
-})
-
 function sheetFrameStyle(i, n) {
   const layout = sheetLayout(n)
-  const it = layout.items[i]
-  const extra = sheetFix.key === sheetFixKey(n) ? (sheetFix.dx[i] || 0) : 0
-  const deg = it.u * SHEET_TILT_MAX_DEG
-  const dy = (1 - it.u * it.u) * SHEET_ARC_DROP_PX
   return {
     width: layout.w.toFixed(1) + 'px',
-    transform: 'translateX(' + (it.dx + extra).toFixed(1) + 'px) translateY(' + dy.toFixed(1) + 'px) translateZ(' + it.z.toFixed(1) + 'px) rotateY(' + deg.toFixed(1) + 'deg)',
-    zIndex: String(100 - Math.round(Math.abs(it.u) * 50)),
+    transform: 'translateY(' + SHEET_ARC_DROP_PX + 'px)',
   }
 }
 

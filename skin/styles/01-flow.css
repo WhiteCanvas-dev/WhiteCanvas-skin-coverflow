@@ -231,10 +231,6 @@
   border-radius: 0;
   background: none;
   backdrop-filter: none;
-  /* 横に広く並べるので遠近は弱め（強いと外側のコマほど傾いて細く見える） */
-  /* setup/04-info.js の SHEET_PERSPECTIVE_PX と同じ値にする（重ならないように外へずらす量の計算に使う） */
-  perspective: 1400px;
-  perspective-origin: 50% -60%;
 }
 .cf-board-enter-active,
 .cf-board-leave-active,
